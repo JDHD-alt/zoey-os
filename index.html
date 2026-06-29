@@ -191,10 +191,7 @@ function startApp() {
     showError('Please enter a Gemini API key');
     return;
   }
-  if (!key.startsWith('AIza')) {
-    showError('Invalid key format — should start with "AIza"');
-    return;
-  }
+
   apiKey = key;
   localStorage.setItem(API_KEY_STORAGE, key);
   document.getElementById('setup-screen').classList.add('hidden');
