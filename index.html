@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zoey OS — Your Personal AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a26;--surface3:#252535;--border:#2a2a3e;--text:#e8e8f0;--text2:#9898b0;--accent:#8b5cf6;--accent2:#a78bfa;--accent-glow:rgba(139,92,246,0.3);--green:#22c55e;--red:#ef4444;--radius:12px;--radius-sm:8px}
+html,body{height:100%;font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body{display:flex;flex-direction:column}
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+/* Setup Screen */
+#setup-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+#setup-screen.hidden{display:none}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:48px;max-width:480px;width:90%;text-align:center}
+.setup-card h1{font-size:28px;font-weight:700;margin-bottom:8px}
+.setup-card .subtitle{color:var(--text2);font-size:14px;margin-bottom:32px}
+.setup-card label{display:block;text-align:left;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px}
+.setup-card input{width:100%;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:14px;margin-bottom:20px;outline:none;transition:border-color .2s}
+.setup-card input:focus{border-color:var(--accent)}
+.setup-card .hint{font-size:12px;color:var(--text2);margin-bottom:24px;line-height:1.5}
+.setup-card .hint a{color:var(--accent2);text-decoration:none}
+.setup-card .hint a:hover{text-decoration:underline}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);box-shadow:0 0 24px var(--accent-glow)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+/* Main App */
+#app{display:none;flex-direction:column;height:100vh}
+#app.active{display:flex}
+/* Top Bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.topbar .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.topbar .status{display:flex;align-items:center;gap:16px;font-size:13px;color:var(--text2)}
+.topbar .status .indicator{display:flex;align-items:center;gap:6px}
+.topbar .status .indicator .dot-sm{width:6px;height:6px;border-radius:50%}
+.topbar .status .indicator .dot-sm.on{background:var(--green)}
+.topbar .status .indicator .dot-sm.off{background:var(--red)}
+/* Controls Bar */
+.controls{display:flex;align-items:center;gap:8px;padding:8px 20px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.controls .badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;background:var(--surface2);color:var(--text2);border:1px solid var(--border);cursor:pointer;transition:all .2s}
+.controls .badge.active{background:rgba(139,92,246,0.15);color:var(--accent2);border-color:var(--accent)}
+.controls .badge:hover{background:var(--surface3)}
+.controls .badge .icon{font-size:14px}
+/* Chat Area */
+.chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.chat .msg{display:flex;gap:12px;max-width:800px;width:100%;margin:0 auto;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.chat .msg.user{flex-direction:row-reverse}
+.chat .msg .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.chat .msg.user .avatar{background:var(--accent);color:#fff}
+.chat .msg.assistant .avatar{background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff}
+.chat .msg .bubble{padding:12px 16px;border-radius:var(--radius);font-size:14px;line-height:1.6;max-width:80%}
+.chat .msg.user .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.chat .msg.assistant .bubble{background:var(--surface2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.chat .msg.assistant .bubble p{margin-bottom:8px}
+.chat .msg.assistant .bubble p:last-child{margin-bottom:0}
+.chat .msg.assistant .bubble code{background:var(--surface3);padding:2px 6px;border-radius:4px;font-size:13px}
+.chat .msg.assistant .bubble pre{background:var(--surface3);padding:12px;border-radius:var(--radius-sm);overflow-x:auto;margin:8px 0;font-size:13px}
+.chat .msg.assistant .bubble ul,.chat .msg.assistant .bubble ol{padding-left:20px}
+.chat .msg.assistant .bubble a{color:var(--accent2);text-decoration:none}
+.chat .msg.assistant .bubble a:hover{text-decoration:underline}
+.chat .welcome{text-align:center;margin:auto;max-width:480px}
+.chat .welcome .logo{font-size:48px;margin-bottom:16px}
+.chat .welcome h2{font-size:20px;font-weight:600;margin-bottom:8px}
+.chat .welcome p{color:var(--text2);font-size:14px;line-height:1.6}
+.chat .welcome .suggestions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px}
+.chat .welcome .suggestions .chip{padding:8px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s}
+.chat .welcome .suggestions .chip:hover{background:var(--surface3);color:var(--text);border-color:var(--accent)}
+/* Input Area */
+.inputbar{flex-shrink:0;padding:12px 20px 20px;background:var(--surface);border-top:1px solid var(--border)}
+.inputbar .inner{max-width:800px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+.inputbar textarea{flex:1;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:14px;font-family:inherit;resize:none;outline:none;max-height:120px;transition:border-color .2s}
+.inputbar textarea:focus{border-color:var(--accent)}
+.inputbar textarea::placeholder{color:var(--text2)}
+.inputbar .btn-icon{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:none;border-radius:50%;background:var(--accent);color:#fff;font-size:18px;cursor:pointer;transition:all .2s;flex-shrink:0}
+.inputbar .btn-icon:hover{background:var(--accent2);box-shadow:0 0 20px var(--accent-glow)}
+.inputbar .btn-icon:disabled{background:var(--surface3);color:var(--text2);cursor:not-allowed;box-shadow:none}
+.inputbar .btn-icon.voice{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.inputbar .btn-icon.voice:hover{background:var(--surface3);color:var(--text)}
+.inputbar .btn-icon.voice.listening{background:var(--red);color:#fff;border-color:var(--red);animation:pulse 1s infinite}
+/* Thinking indicator */
+.thinking{display:flex;gap:4px;padding:4px 0}
+.thinking span{width:8px;height:8px;border-radius:50%;background:var(--text2);animation:bounce 1.4s infinite}
+.thinking span:nth-child(2){animation-delay:.2s}
+.thinking span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+/* Responsive */
+@media(max-width:600px){
+  .setup-card{padding:24px}
+  .chat{padding:12px}
+  .chat .msg .bubble{max-width:90%;font-size:13px}
+  .topbar{padding:10px 12px}
+  .controls{padding:6px 12px;gap:4px}
+  .inputbar{padding:8px 12px 12px}
+}
+</style>
+</head>
+<body>
+
+<!-- Setup Screen -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div style="font-size:40px;margin-bottom:16px">&#129302;</div>
+    <h1>Zoey OS</h1>
+    <p class="subtitle">Your personal AI operating system</p>
+    <label for="api-key">Gemini API Key</label>
+    <input type="password" id="api-key" placeholder="Enter your Gemini API key" autocomplete="off">
+    <div class="hint">
+      Get a free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.<br>
+      Your key stays in your browser — never sent anywhere else.
+    </div>
+    <button class="btn btn-primary" id="start-btn" onclick="startApp()">Launch Zoey OS</button>
+    <div id="setup-error" style="color:var(--red);font-size:13px;margin-top:12px;display:none"></div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      Zoey OS
+    </div>
+    <div class="status">
+      <div class="indicator"><span class="dot-sm on" id="voice-status-dot"></span><span id="voice-status-text">Voice ready</span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="badge active" id="badge-search" onclick="toggleSearch()"><span class="icon">&#128269;</span> Web Search</span>
+    <span class="badge" id="badge-voice" onclick="toggleVoice()"><span class="icon">&#127897;</span> Voice Output</span>
+    <span class="badge" id="badge-listening" onclick="toggleListening()"><span class="icon">&#127908;</span> Voice Input</span>
+  </div>
+
+  <div class="chat" id="chat">
+    <div class="welcome" id="welcome">
+      <div class="logo">&#129302;</div>
+      <h2>Good to see you.</h2>
+      <p>I'm Zoey, your personal AI assistant. I can help with research, writing, coding, analysis, and more. I also have web search and voice capabilities.</p>
+      <div class="suggestions">
+        <div class="chip" onclick="sendSuggestion('What can you do?')">What can you do?</div>
+        <div class="chip" onclick="sendSuggestion('Search the web for latest AI news')">Search the web</div>
+        <div class="chip" onclick="sendSuggestion('Help me write a Python script')">Write code</div>
+        <div class="chip" onclick="sendSuggestion('Analyze this idea for a startup')">Analyze an idea</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="inputbar">
+    <div class="inner">
+      <button class="btn-icon voice" id="voice-btn" onclick="toggleListening()" title="Voice input">&#127908;</button>
+      <textarea id="input" rows="1" placeholder="Message Zoey..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="btn-icon" id="send-btn" onclick="sendMessage()" title="Send">&#10148;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG =====
+const API_KEY_STORAGE = 'zoey_gemini_key';
+let apiKey = '';
+let webSearchEnabled = true;
+let voiceOutputEnabled = false;
+let listeningEnabled = false;
+let isProcessing = false;
+let recognition = null;
+let synth = window.speechSynthesis;
+
+// ===== SETUP =====
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem(API_KEY_STORAGE);
+  if (saved) {
+    document.getElementById('api-key').value = saved;
+  }
+});
+
+function startApp() {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) {
+    showError('Please enter a Gemini API key');
+    return;
+  }
+  if (!key.startsWith('AIza')) {
+    showError('Invalid key format — should start with "AIza"');
+    return;
+  }
+  apiKey = key;
+  localStorage.setItem(API_KEY_STORAGE, key);
+  document.getElementById('setup-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('active');
+  initVoice();
+}
+
+function showError(msg) {
+  const el = document.getElementById('setup-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+// ===== VOICE =====
+function initVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    setVoiceStatus('Voice unavailable', false);
+    document.getElementById('badge-listening').style.opacity = '0.4';
+    return;
+  }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US';
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('input').value = transcript;
+    document.getElementById('voice-btn').classList.remove('listening');
+    sendMessage();
+  };
+  recognition.onerror = () => {
+    document.getElementById('voice-btn').classList.remove('listening');
+    setVoiceStatus('Voice ready', true);
+  };
+  recognition.onend = () => {
+    document.getElementById('voice-btn').classList.remove('listening');
+    setVoiceStatus('Voice ready', true);
+  };
+  setVoiceStatus('Voice ready', true);
+}
+
+function setVoiceStatus(text, on) {
+  document.getElementById('voice-status-text').textContent = text;
+  document.getElementById('voice-status-dot').className = 'dot-sm ' + (on ? 'on' : 'off');
+}
+
+function toggleListening() {
+  if (!recognition) return;
+  if (document.getElementById('voice-btn').classList.contains('listening')) {
+    recognition.stop();
+    document.getElementById('voice-btn').classList.remove('listening');
+    document.getElementById('badge-listening').classList.remove('active');
+    return;
+  }
+  try {
+    recognition.start();
+    document.getElementById('voice-btn').classList.add('listening');
+    document.getElementById('badge-listening').classList.add('active');
+    setVoiceStatus('Listening...', true);
+  } catch(e) {
+    // already started
+  }
+}
+
+function toggleVoice() {
+  voiceOutputEnabled = !voiceOutputEnabled;
+  document.getElementById('badge-voice').classList.toggle('active', voiceOutputEnabled);
+}
+
+function toggleSearch() {
+  webSearchEnabled = !webSearchEnabled;
+  document.getElementById('badge-search').classList.toggle('active', webSearchEnabled);
+}
+
+function speak(text) {
+  if (!voiceOutputEnabled) return;
+  synth.cancel();
+  const utterance = new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g, ''));
+  utterance.rate = 1.1;
+  utterance.pitch = 1.05;
+  utterance.volume = 1;
+  // Try to find a female voice
+  const voices = synth.getVoices();
+  const preferred = voices.find(v => v.name.includes('Samantha') || v.name.includes('Google UK Female') || v.name.includes('Microsoft Zira') || v.name.includes('Female'));
+  if (preferred) utterance.voice = preferred;
+  synth.speak(utterance);
+}
+
+// ===== CHAT =====
+function addMessage(role, content) {
+  const chat = document.getElementById('chat');
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `
+    <div class="avatar">${role === 'user' ? '&#128100;' : '&#129302;'}</div>
+    <div class="bubble">${content}</div>
+  `;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addThinking() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'thinking-msg';
+  div.innerHTML = `
+    <div class="avatar">&#129302;</div>
+    <div class="bubble">
+      <div class="thinking"><span></span><span></span><span></span></div>
+    </div>
+  `;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeThinking() {
+  const el = document.getElementById('thinking-msg');
+  if (el) el.remove();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function sendSuggestion(text) {
+  document.getElementById('input').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('input');
+  const text = input.value.trim();
+  if (!text || isProcessing) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  addMessage('user', escapeHtml(text));
+  addThinking();
+  isProcessing = true;
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const response = await callGemini(text);
+    removeThinking();
+    const formatted = formatResponse(response);
+    addMessage('assistant', formatted);
+    speak(response);
+  } catch (err) {
+    removeThinking();
+    addMessage('assistant', `Sorry, I ran into an error: ${escapeHtml(err.message)}`);
+  } finally {
+    isProcessing = false;
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('input').focus();
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function formatResponse(text) {
+  // Convert markdown-style formatting
+  let html = text
+    .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/### (.+)/g, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+  return html;
+}
+
+// ===== GEMINI API =====
+async function callGemini(prompt) {
+  const systemPrompt = `You are Zoey, a personal AI assistant. You are helpful, creative, and conversational. You can help with research, writing, coding, analysis, and general questions.`;
+  
+  let searchContext = '';
+  if (webSearchEnabled) {
+    try {
+      searchContext = await webSearch(prompt);
+    } catch(e) {
+      // continue without search
+    }
+  }
+
+  const fullPrompt = searchContext
+    ? `${systemPrompt}\n\nWeb search results for context:\n${searchContext}\n\nUser question: ${prompt}`
+    : `${systemPrompt}\n\nUser: ${prompt}`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+  const body = {
+    contents: [{ parts: [{ text: fullPrompt }] }],
+    generationConfig: {
+      temperature: 0.9,
+      topK: 40,
+      topP: 0.95,
+      maxOutputTokens: 4096
+    },
+    safetySettings: [
+      { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+      { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
+    ]
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`API error (${res.status}): ${err}`);
+  }
+
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('No response from model');
+  return text;
+}
+
+// ===== WEB SEARCH (free, no extra API key needed) =====
+async function webSearch(query) {
+  try {
+    const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`);
+    if (!res.ok) return '';
+    const data = await res.json();
+    let results = [];
+    if (data.AbstractText) results.push(data.AbstractText);
+    if (data.Results) data.Results.slice(0, 5).forEach(r => results.push(r.Text));
+    if (data.RelatedTopics) data.RelatedTopics.slice(0, 5).forEach(r => results.push(r.Text || r.Result));
+    return results.length ? results.join('\n') : '';
+  } catch(e) {
+    return '';
+  }
+}
+
+// ===== INIT ON LOAD =====
+window.addEventListener('load', () => {
+  if (synth) {
+    synth.getVoices(); // trigger voice loading
+  }
+});
+</script>
+</body>
+</html>
